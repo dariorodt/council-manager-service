@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Member;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,6 +13,8 @@ class CommitteeSeeder extends Seeder
      */
     public function run(): void
     {
+        $memberIds = Member::query()->pluck('id')->all();
+
         $committees = [
             'Comité de Servicios Públicos',
             'Comité de Salud y Prevención Comunitaria',
@@ -28,7 +31,7 @@ class CommitteeSeeder extends Seeder
         foreach ($committees as $index => $name) {
             \App\Models\Committee::create([
                 'name' => $name,
-                'responsible_id' => ($index % 20) + 1, // Assign members 1-20 as responsibles
+                'responsible_id' => $memberIds === [] ? null : $memberIds[$index % count($memberIds)],
                 'status' => 'En Funciones',
                 'creation_date' => '2025-01-01',
             ]);

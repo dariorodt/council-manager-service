@@ -21,9 +21,9 @@ class DatabaseSeeder extends Seeder
         // ]);
 
         $this->call(AdminUserSeeder::class);
+        $this->call(MemberSeeder::class);
         $this->call(CommitteeSeeder::class);
         $this->call(CommitteeFunctionSeeder::class);
-        $this->call(MemberSeeder::class);
         $this->call(DocumentSeeder::class);
         $this->call(ProjectSeeder::class);
         $this->call(TaskSeeder::class);

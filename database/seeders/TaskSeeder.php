@@ -12,8 +12,8 @@ class TaskSeeder extends Seeder
      */
     public function run(): void
     {
-        // Clear existing tasks
-        \App\Models\Task::truncate();
+        // Delete existing tasks so database-level cascades can remove dependent invoices.
+        \App\Models\Task::query()->delete();
         
         $projects = \App\Models\Project::all();
         
