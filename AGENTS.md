@@ -15,3 +15,11 @@
 - Añade o actualiza pruebas Pest para el comportamiento modificado. Ejecuta `composer test` y, si tocas JavaScript, CSS o vistas con activos compilados, ejecuta también `npm run build`.
 - No incluyas secretos ni valores locales de `.env` en el repositorio. Usa `.env.example` para documentar configuración compartida no sensible.
 - Mantén actualizados README, tracker, documento del proceso y documentos de diseño directamente afectados; actualiza el estado del tracker al avanzar y al completar shipping.
+
+## Idioma y convenciones de código
+
+- Escribe en inglés los identificadores del código: nombres de archivos fuente, clases, interfaces, traits, métodos, funciones, variables, propiedades, constantes, claves de configuración, rutas, tablas, columnas, valores internos de enums, pruebas, factories y seeders. Sigue las convenciones de nombres propias del lenguaje y del patrón existente.
+- Escribe en inglés los comentarios, docblocks, mensajes técnicos de logs y excepciones. Prefiere código claro y autoexplicativo; comenta solo las decisiones no obvias.
+- Mantén en español la documentación del proyecto, incluidos README, documentos de diseño, guías de desarrollo y este archivo, hasta que se acuerde cambiar el idioma documental.
+- El texto visible para usuarios debe gestionarse mediante los recursos de localización del producto; las traducciones pueden estar en español. No incrustes texto localizado en la lógica de controladores o modelos. Las etiquetas internas, claves y nombres de las traducciones siguen en inglés.
+- Trata los identificadores y nombres persistidos en español que ya existan como legado: no los renombres incidentalmente. Cualquier cambio de esquema, contrato API o dato persistido requiere una tarea explícita con migración y compatibilidad revisadas.

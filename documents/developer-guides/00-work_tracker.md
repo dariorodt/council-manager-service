@@ -6,12 +6,13 @@ Este archivo es la **fuente autoritativa** del estado de los procesos de diseño
 
 | ID | Tema | Estado | Siguiente paso | Documento |
 | :---- | :---- | :---- | :---- | :---- |
-| 02 | Unificación de entidades | `pending` | Validar la propuesta de iniciativa común y definir los límites entre proyecto, programa y actividad. | [02 · Unificación de entidades](02-entity-unification.md) |
+| 02 | Unificación de entidades | `in_progress` | Reconciliar la propuesta con la decisión de no crear Periodo de ejecución y coordinar las relaciones presupuestarias con 03, usando el inventario del proceso 08. | [02 · Unificación de entidades](02-entity-unification.md) |
 | 03 | Especificación de dominios | `pending` | Validar reglas y entidades propuestas para finanzas, contraloría social y comunicados. | [03 · Dominios incompletos](03-domain-specifications.md) |
 | 04 | Multi-tenancy | `pending` | Confirmar estrategia de aislamiento y modelo de membresías de usuarios. | [04 · Arquitectura multi-tenant](04-multi-tenancy.md) |
 | 05 | Almacenamiento documental | `pending` | Confirmar Object Storage privado y requisitos de acceso, integridad y retención. | [05 · Estrategia de storage](05-document-storage.md) |
 | 06 | Auditoría | `pending` | Validar eventos auditables, controles de inmutabilidad y requisitos de retención. | [06 · Trazabilidad y auditoría](06-audit-trail.md) |
 | 07 | Eventos y reservas | `pending` | Confirmar alcance de calendario, relación con asambleas/reuniones y regla de reservas concurrentes. | [07 · Módulo de eventos](07-community-events.md) |
+| 08 | Conciliación del diseño con el origen | `pending` | Validar y priorizar el inventario de discrepancias entre el esquema original y los documentos de diseño, coordinando decisiones con 02–07. | [08 · Conciliación del diseño con el origen](08-design-source-reconciliation.md) |
 
 ## Estados
 

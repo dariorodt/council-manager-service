@@ -80,11 +80,13 @@ Este documento reúne el modelo de dominio del diseño original. Las definicione
 ### Reglas y validaciones
 
 1. Un comité requiere un documento de acta de asamblea que certifique su aprobación.
-2. Proyectos, programas y actividades de un comité se vinculan explícitamente a sus funciones registradas.
+2. Proyectos, programas y actividades de un comité se vinculan explícitamente a sus funciones registradas, según su propietario y alcance.
 3. `Comité`: `nombre`, `responsable_id`, `estado` y `acta_aprobacion_id` son requeridos. Estados: `creado`, `en_funciones`, `suspendido`.
 4. `Función`: `nombre` y `comite_id` son requeridos.
 
 ## 5. Proyectos
+
+Un Proyecto es una iniciativa lineal con un resultado finito: se planifica, se ejecuta y termina al alcanzar su propósito o cancelarse. Su estado y fechas corresponden al ciclo de vida del propio Proyecto; no se intercala una entidad genérica de ejecución entre Proyecto y sus tareas.
 
 ```text
 +----------------+       1:N       +----------------+       1:N       +----------------+
@@ -101,45 +103,54 @@ Este documento reúne el modelo de dominio del diseño original. Las definicione
 
 | Entidad | Atributos principales | Tipos | Relaciones |
 | :---- | :---- | :---- | :---- |
-| **Proyecto** | `id`, `comite_id`, `funcion_id`, `nombre`, `descripcion`, `fecha_inicio`, `fecha_fin`, `porcentaje_avance`, `estado` | String, Date, Float, Enum | Pertenece a `Comité`, contiene N `Tareas`, N `Hitos` |
-| **Tarea** | `id`, `proyecto_id`, `tarea_maestra_id`, `titulo`, `responsable_id`, `fecha_inicio`, `fecha_vencimiento`, `estado` | String, Date, Enum | Pertenece a `Proyecto`, auto-relación para subtareas, usa N `Recursos` |
-| **Hito** | `id`, `proyecto_id`, `nombre`, `fecha_entrega`, `completado` | String, Date, Boolean | Pertenece a `Proyecto` |
-| **Recurso** | `id`, `tarea_id`, `tipo`, `descripcion`, `costo_estimado`, `costo_real` | String, Enum, Decimal | Asignado a `Tarea` |
-| **Factura** | `id`, `proveedor_id`, `proyecto_id`, `numero_factura`, `monto_total`, `fecha_emision` | String, Decimal, Date | Vincula `Proveedor` y `Proyecto`/`Recurso` |
+| **Proyecto** | `id`, `comite_id`, `funcion_id`, `nombre`, `descripcion`, `estado`, `inicio_previsto`, `inicio_real`, `fin_previsto`, `duracion`, `fin_real`, `responsables`, `avance` | String, DateTime, Duration, Enum, Percentage | Pertenece a `Comité` y `Función`; se relaciona con N `Miembros` responsables, N `Tareas` y N `Hitos` |
+| **Tarea de proyecto** | `id`, `proyecto_id`, `tarea_maestra_id`, `nombre`, `descripcion`, `inicio_previsto`, `inicio_real`, `duracion`, `vencimiento`, `fin_previsto`, `fin_real`, `presupuesto`, `estado`, `responsable_id`, `avance` | String, DateTime, Duration, Decimal, Enum, Percentage | Pertenece a `Proyecto`, puede tener una tarea maestra y N subtareas, N `Recursos` y N `Facturas` |
+| **Hito** | `id`, `nombre`, `descripcion`, `fecha` | String, Text, DateTime | Forma parte de los hitos de un `Proyecto`; la relación explícita desde Hito no está detallada en el diseño original |
+| **Recurso de proyecto** | `id`, `nombre`, `tipo`, `descripcion`, `cantidad`, `unidad`, `costo_unitario`, `costo_total`, `estado` | String, Enum, Decimal | Asignado a una `Tarea de proyecto` |
+| **Factura** | `id`, `numero`, `fecha`, `descripcion`, `proveedor`, `total`, `estado`, `documento_id` | String, Date, Decimal, Enum | Pertenece a una `Tarea de proyecto`; puede referenciar un `Documento` |
 
 ### Reglas
 
-1. La fecha de un hito debe estar dentro del rango de inicio y vencimiento de la tarea o proyecto asociado.
-2. El responsable de una tarea debe pertenecer al comité titular del proyecto.
-3. El proyecto debe vincularse formalmente a una función validada del comité.
-4. Cálculo de avance:
-   - `programado`: 0%.
-   - `en_ejecución`, `pausada` o `anulada`: porcentaje dinámico (1%-99%) según tareas e hitos completados.
-   - `completado`: 100%.
+1. Estados de Proyecto: `programado`, `en_ejecución`, `suspendido`, `completado`, `cancelado`.
+2. Todo Proyecto se vincula a una función del comité; sus responsables deben pertenecer al comité correspondiente. El diseño usa una lista de responsables, pero la regla de validación no precisa si debe haber uno o varios.
+3. Las tareas son jerárquicas y tienen responsable, fechas y avance propios. El cálculo exacto de avance y los estados de tarea requieren reconciliar la lista de estados con las reglas del archivo original.
+4. El diseño original exige que la fecha del Hito quede dentro del periodo de una tarea, pero no especifica una FK del Hito a esa tarea; esa relación debe precisarse antes de implementarla.
 
 ### Validaciones
 
-- Aplican los campos requeridos definidos para cada entidad.
+- El Proyecto requiere comité, nombre, descripción, fechas previstas, responsables y tareas.
+- La Tarea requiere Proyecto, nombre, descripción, fechas y responsable; si `tarea_maestra_id` puede ser nulo para tareas raíz debe aclararse, ya que el diseño original lo enumera como requerido.
 - RIF: `^[VEJPG]-\d{8}-\d$`.
 
 ## 6. Programas y actividades
+
+Un Programa tiene un ciclo de vida cíclico, distinto del ciclo lineal de un Proyecto. Se conservan los tipos `continuo`, `discreto` y `por_evento`: el tipo determina si se espera una fecha de fin. Las pausas y reanudaciones pertenecen al ciclo del Programa; el diseño no introduce una entidad `Periodo de ejecución`. Las actividades, que sí tienen fechas y estados propios, se relacionan directamente con el Programa.
 
 ### Entidades
 
 | Entidad | Atributos principales | Tipos | Relaciones |
 | :---- | :---- | :---- | :---- |
-| **Programa** | `id`, `nombre`, `tipo`, `inicio`, `fin_previsto`, `estado` | String, Enum, Date | Posee N `Objetivos`, N `Actividades` |
-| **Objetivo** | `id`, `programa_id`, `descripcion`, `meta_cuantitativa` | String, Text, Float | Pertenece a 1 `Programa` |
-| **Actividad** | `id`, `programa_id`, `funcion_id`, `nombre`, `presupuesto_previsto`, `presupuesto_real`, `desviacion`, `problemas` | String, Decimal, Text | Pertenece a 1 `Programa`, contiene N `Tareas`, N `Gastos` |
-| **Ingreso (Actividad)** | `id`, `actividad_id`, `monto`, `fecha`, `metodo_pago` | String, Decimal, Date, Enum | Asociado a 1 `Actividad` |
-| **Proveedor** | `id`, `rif`, `razon_social`, `telefono`, `direccion` | String | Vinculado a N `Facturas`/`Gastos` |
+| **Programa** | `id`, `comite_id`, `responsables`, `nombre`, `descripcion`, `tipo`, `estado`, `inicio_previsto`, `inicio_real`, `fin_previsto`, `fin_real`, `presupuesto_previsto`, `presupuesto_vigente`, `presupuesto_ejecutado` | String, DateTime, Enum, Decimal | Pertenece a un `Comité`, tiene N `Miembros` responsables, N `Objetivos`, N `Documentos` y N `Actividades` |
+| **Objetivo** | `id`, `programa_id`, `explicacion` | Text | Pertenece a un `Programa`; las `Actividades` también pueden asociarse a N objetivos |
+| **Actividad** | `id`, `programa_id`, `responsable_id`, `nombre`, `descripcion`, `prioridad`, `estado`, `inicio_previsto`, `inicio_real`, `fin_previsto`, `fin_real`, `avance`, `lugar`, `presupuesto_previsto`, `presupuesto_real`, `desviaciones`, `problemas` | String, DateTime, Enum, Percentage, Decimal, Text | Pertenece directamente a un `Programa` y a un `Miembro responsable`; contiene N `Tareas`, `Gastos` e `Ingresos`, y se asocia a N `Objetivos` |
+| **Tarea de actividad** | `id`, `tarea_maestra_id`, `responsable_id`, `nombre`, `descripcion`, `inicio_previsto`, `inicio_real`, `vencimiento`, `fin_previsto`, `fin_real`, `presupuesto`, `estado`, `avance` | String, DateTime, Decimal, Enum, Percentage | Se referencia desde una `Actividad`; puede tener subtareas, N `Recursos` y N `Hitos`. La FK explícita de Actividad no está detallada en el diseño original |
+| **Recurso de actividad** | `id`, `nombre`, `tipo`, `descripcion`, `cantidad_prevista`, `cantidad_real`, `cantidad_actual`, `unidad`, `precio`, `estado` | String, Enum, Decimal | Asignado a una `Tarea de actividad` |
+| **Gasto** | `id`, `actividad_id`, `numero_factura`, `fecha`, `descripcion`, `proveedor`, `total`, `estado`, `documento_id` | String, Date, Decimal, Enum | Pertenece a una `Actividad` y puede referenciar un `Documento` |
+| **Ingreso de actividad** | `id`, `actividad_id`, `razon`, `fecha`, `monto`, `concepto`, `tipo`, `origen`, `metodo_pago`, `observaciones`, `documentos` | String, DateTime, Decimal, Enum, Text | Pertenece a una `Actividad` |
+| **Proveedor** | `id`, `razon_social`, `rif`, `ramo`, `direccion`, `telefono`, `correo`, `nombre_contacto` | String, Email | Referenciado por facturas/gastos; el diseño original no aclara si usan un registro común o guardan el proveedor como texto |
+
+El presupuesto se añade al Programa según la aclaración de negocio posterior al archivo original. Para evitar mezclar planificación y contabilidad, se propone distinguir el `presupuesto_previsto` (línea base inicial), el `presupuesto_vigente` (monto aprobado después de ajustes) y el `presupuesto_ejecutado` (total derivado de movimientos contables registrados). Si `presupuesto_real` pretende representar el monto aprobado ajustado, conviene llamarlo `presupuesto_vigente`; si representa gasto contabilizado, debe derivarse de Finanzas y no actualizarse manualmente. El mecanismo de revisiones presupuestarias debe definirse junto con el dominio financiero.
 
 ### Reglas y validaciones
 
-1. `fin_previsto` es obligatorio únicamente para programas de tipo `discreto`; en programas `continuos` permanece nulo.
-2. Toda actividad debe adscribirse a un programa matriz y vincularse a una función de comité.
-3. Aplican los campos requeridos de `Programa`, `Objetivo` y `Actividad`.
-4. La enumeración de campos y métodos de pago para `Ingreso` está pendiente; ejemplos propuestos son transferencia, pago móvil y efectivo. Las decisiones generales de finanzas se registran en [03](../developer-guides/03-domain-specifications.md).
+1. Tipos de Programa: `continuo`, `discreto`, `por_evento`. Estados: `programado`, `iniciado`, `pausado`, `cancelado`.
+2. `fin_previsto` es nulo para programas `continuos` y obligatorio para programas `discretos` y `por_evento`. `fin_real` registra el cierre efectivo cuando corresponda; una pausa no es un fin.
+3. Un Programa puede pausarse y reanudarse manteniendo su identidad. Sus fechas de inicio/fin describen el ciclo de vida del Programa, no ciclos intermedios; si se necesita conservar cada transición de pausa y reanudación, deberá resolverse mediante historial auditable, no mediante un periodo de ejecución implícito.
+4. Toda Actividad pertenece directamente a un Programa. Conserva su propio intervalo, estado, avance y presupuesto. El tipo y la obligatoriedad de las fechas de Actividad requieren definición propia; no se heredan automáticamente las reglas de fecha final del Programa.
+5. El diseño original exige que Programa, Proyecto y Actividad se vinculen con una función del comité, pero no incluye `funcion_id` en Programa/Actividad. Definir si la relación se obtiene a través del comité o si se añade una referencia explícita.
+6. La validación de Programa debe aplicar la regla condicional de la fila 2: `fin_previsto` es nulo para `continuo` y requerido para `discreto` y `por_evento`; la lista original de campos requeridos debe interpretarse con esa condición.
+7. El original lista `prioridad` en Actividad, pero su validación requiere `tipo`; confirmar si son el mismo atributo o si falta uno de ellos.
+8. El catálogo de métodos de pago de Ingreso está pendiente; las decisiones contables generales se registran en [03](../developer-guides/03-domain-specifications.md).
 
 ## 7. Administración y finanzas
 
@@ -150,7 +161,7 @@ Este documento reúne el modelo de dominio del diseño original. Las definicione
 | **Cuenta** | `id`, `numero_cuenta`, `banco`, `tipo`, `moneda`, `saldo_actual` | String, Enum, Decimal | Registra N `Ingresos`, N `Egresos` |
 | **Ingreso** | `id`, `cuenta_id`, `monto`, `fecha`, `documento_soporte_id`, `concepto` | String, Decimal, Date | Acredita a `Cuenta`, requiere `Documento` |
 | **Egreso** | `id`, `cuenta_id`, `monto`, `fecha`, `documento_soporte_id`, `concepto` | String, Decimal, Date | Debita de `Cuenta`, requiere `Documento` |
-| **Asignación** | `id`, `monto`, `destino_tipo`, `destino_id`, `fecha` | String, Enum, Decimal | Vincula movimiento a Proyecto/Programa/Evento |
+| **Asignación** | `id`, `monto`, `fecha` | String, Decimal, Date | Asocia presupuesto a Proyecto, Periodo de ejecución de un Programa o Evento; la relación tipada con integridad referencial está pendiente de definición en [02](../developer-guides/02-entity-unification.md) y [03](../developer-guides/03-domain-specifications.md) |
 
 ### Reglas
 
